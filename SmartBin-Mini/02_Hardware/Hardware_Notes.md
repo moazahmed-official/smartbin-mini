@@ -1,0 +1,88 @@
+# Hardware notes
+
+Sources: the firmware, the wiring diagram, the bill of materials and the assembly guide. **This wiring has not been physically tested and must not be assumed safe.**
+
+## Components
+
+### Arduino Nano V3 (ATmega328P)
+
+- 8-bit AVR microcontroller, 16 MHz clock, 5 V logic
+- Documented part: Nano ATmega328PU-TH with CH340G USB converter, USB Type-C. A mini-USB Nano is listed as an alternative.
+- Header pins must already be soldered.
+
+### HC-SR04 ultrasonic sensor
+
+- 4 pins: VCC, TRIG, ECHO, GND
+- Powered from 5 V, so ECHO connects directly to the 5 V Nano without a divider
+- Nominal range 2 cm to 400 cm; the firmware uses 2 cm to 15 cm
+
+### SG90 micro servo
+
+- 180° positional servo. The continuous-rotation (360°) version is not suitable.
+- Leads: orange = signal, red = 5 V, brown = ground
+- Rated torque used in the design: 1.8 kg·cm
+- Calculated peak lid load: 0.096 kg·cm (theoretical; friction not included)
+
+### Capacitor
+
+- 470 µF, 16 V electrolytic, 10 × 18 mm
+- Connected across the servo supply: **+ to 5 V, − to ground**. Reversing it can destroy it.
+- Place it close to the servo connector.
+
+### Power supply
+
+- USB 5 V into the Nano USB port. No battery or power switch.
+- The wiring diagram asks for an adapter of at least 1 A or a power bank.
+- Servo and sensor are both powered from the Nano 5V pin.
+
+## Connections
+
+| From | To |
+|---|---|
+| HC-SR04 VCC | Nano 5V |
+| HC-SR04 GND | Nano GND |
+| HC-SR04 TRIG | Nano D5 |
+| HC-SR04 ECHO | Nano D6 |
+| Servo signal (orange) | Nano D9 |
+| Servo V+ (red) | Nano 5V |
+| Servo GND (brown) | Nano GND |
+| Capacitor + | Servo 5 V |
+| Capacitor − | Servo ground |
+
+All grounds are common. The diagram is in [PNG](SmartBin_Wiring_Diagram.png) and [PDF](SmartBin_Wiring_Diagram.pdf). It is a connection diagram, not a schematic, and its pin positions are not the physical Nano layout.
+
+## Bill of materials
+
+Prices checked on 5 December 2026 at Makers Electronics (Egypt). They can change.
+
+| # | Item | Qty | Price (EGP) | Link |
+|---|---|---|---|---|
+| 1 | Arduino Nano ATmega328PU-TH with CH340G, USB Type-C | 1 | 235.00 | [Makers Electronics](https://makerselectronics.com/?p=459120) |
+| 2 | HC-SR04 ultrasonic sensor, 3.3 V to 5 V | 1 | from 40.00 | [Makers Electronics](https://makerselectronics.com/product/hc-sr04-ultrasonic-sensor-detector/) |
+| 3 | SG90 micro servo, 180° | 1 | 75.00 | [Makers Electronics](https://makerselectronics.com/product/sg90-micro-servo-180-degree/) |
+| 4 | Capacitor 470 µF 16 V, 10 × 18 mm | 1 | 1.50 | [Makers Electronics](https://makerselectronics.com/product/capacitor-470uf-16v-10x18mm/) |
+| 5 | Jumper wire 20 cm, female to female (see concern 2) | 10 | 0.75 each | [Makers Electronics](https://makerselectronics.com/product/jumper-wire-20-cm-female-to-female-pin/) |
+| 6 | MAZE M-210 USB-A to Type-C cable, 1 m | 1 | 55.00 | [Makers Electronics](https://makerselectronics.com/ar/product/maze-m-210-usb-a-charger-cable-to-ty/) |
+
+Approximate total for the electronics: 414 EGP.
+
+Alternatives:
+
+| Part | Store | Price (EGP) | Link |
+|---|---|---|---|
+| Arduino Nano V3.0 CH340, mini-USB, no cable | Lampatronics | 235.00 | [Link](https://lampatronics.com/?p=22631) |
+| HC-SR04 sensor | Maamoon | 50.00 | [Link](https://www.maamoon.com/product-page/hc-sr04-4-pin-ultrasonic-sensor) |
+| SG90 servo | Maamoon | 125.00 | [Link](https://www.maamoon.com/product-page/sg90-9g-micro-servo-motor) |
+
+With the mini-USB Nano, use a USB-A to mini-USB cable instead of item 6. Confirm that the cable carries data, not only charging.
+
+## Open electrical concerns
+
+Resolve these before treating the circuit as buildable or safe.
+
+1. **Not enough pins.** Three devices need 5 V (sensor, servo, capacitor) but the Nano header has one 5V pin. Three grounds must share two GND pins. A breadboard, protoboard, splitter or soldered joint is needed, and none is in the list.
+2. **Wrong jumper type for the servo.** The SG90 lead normally ends in a female plug, so female-to-female wires cannot connect it to the Nano pins. Male-to-female or male-to-male links are needed.
+3. **Capacitor mounting is undefined.** No position or connection method is documented.
+4. **Current through the Nano.** On common Nano designs the 5V pin is fed from USB through a diode rated about 500 mA. An SG90 can draw more when stalled. The capacitor helps with short spikes only, and a larger adapter does not remove the diode limit. Clone boards vary.
+5. **Controller resets.** The capacitor is intended to prevent resets at servo start-up. This has not been tested.
+6. **No power adapter is listed**, only a cable.
