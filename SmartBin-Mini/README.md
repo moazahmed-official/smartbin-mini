@@ -4,7 +4,7 @@ An Arduino Nano project that opens a small trash bin lid when a hand is detected
 
 Course: Selected Topics in AI (embedded systems project)
 
-> **Status:** the firmware and design documents are complete, but no physical test results are recorded yet. The wiring has unresolved issues. Read [Current limitations](#current-limitations) before building or powering the circuit.
+> **Status:** the project has been built and works, as confirmed by the project owner. The firmware is the final approved baseline. No test log or measurements are recorded, and the physical wiring arrangement has not been documented. Read [Current limitations](#current-limitations) before rebuilding the circuit.
 
 ## Problem
 
@@ -39,7 +39,7 @@ Details: [hardware notes](02_Hardware/Hardware_Notes.md) and [wiring diagram](02
 
 ## Implemented features
 
-These are present in the firmware. They have not been confirmed by recorded hardware tests.
+These are present in the firmware. The owner confirms that the project works; individual features have no recorded test results.
 
 - Distance measurement as the median of 5 ultrasonic readings
 - Detection window between 2 cm and 15 cm
@@ -78,14 +78,16 @@ Algorithms and calibration: [technical reference](04_Documentation/Technical_Ref
 
 Compilation has not been verified during project preparation.
 
+Full report: [project documentation (PDF)](04_Documentation/SmartBin_Project_Documentation.pdf).
+
 ## Project structure
 
 ```
 SmartBin-Mini/
 ├── 01_Firmware/SmartBin_Nano/   Arduino sketch
 ├── 02_Hardware/                 Wiring diagram and hardware notes
-├── 03_Testing/                  Test status and pending checks
-├── 04_Documentation/            Technical reference
+├── 03_Testing/                  Test status and checklist
+├── 04_Documentation/            Technical reference and project report
 ├── 05_Presentation/             Empty: not started
 ├── 06_Study_Guide/              Empty: not started
 ├── 07_Assets/                   Computer renders and university logo
@@ -96,8 +98,8 @@ The images in `07_Assets` are computer renders, not photographs of a built unit.
 
 ## Current limitations
 
-- **The documented wiring cannot be made as described.** See the [open electrical concerns](02_Hardware/Hardware_Notes.md#open-electrical-concerns).
-- No physical test results are recorded.
+- **The reference wiring diagram alone is not enough to rebuild the circuit:** the Nano has one 5V pin, and the distribution used in the built unit is not documented. See the [electrical concerns](02_Hardware/Hardware_Notes.md#open-electrical-concerns).
+- No individual test results or measurements are recorded.
 - The closing movement advances in steps of at least 3°, so it may look jerky.
 - The sensor faces forward and may not see a hand above the open bin.
 - The lid may stay open if power is lost while it is fully open.

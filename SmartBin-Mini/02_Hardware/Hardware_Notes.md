@@ -1,6 +1,6 @@
 # Hardware notes
 
-Sources: the firmware, the wiring diagram, the bill of materials and the assembly guide. **This wiring has not been physically tested and must not be assumed safe.**
+Sources: the firmware, the wiring diagram, the bill of materials and the assembly guide. **The project owner confirms that the built project works.** The exact physical wiring and power distribution have not been independently checked, so these notes describe the design and are not proof that it is safe to copy.
 
 ## Components
 
@@ -78,11 +78,11 @@ With the mini-USB Nano, use a USB-A to mini-USB cable instead of item 6. Confirm
 
 ## Open electrical concerns
 
-Resolve these before treating the circuit as buildable or safe.
+These apply to the documented design, not to observed failures of the built unit. Check them before rebuilding the circuit.
 
 1. **Not enough pins.** Three devices need 5 V (sensor, servo, capacitor) but the Nano header has one 5V pin. Three grounds must share two GND pins. A breadboard, protoboard, splitter or soldered joint is needed, and none is in the list.
 2. **Wrong jumper type for the servo.** The SG90 lead normally ends in a female plug, so female-to-female wires cannot connect it to the Nano pins. Male-to-female or male-to-male links are needed.
 3. **Capacitor mounting is undefined.** No position or connection method is documented.
 4. **Current through the Nano.** On common Nano designs the 5V pin is fed from USB through a diode rated about 500 mA. An SG90 can draw more when stalled. The capacitor helps with short spikes only, and a larger adapter does not remove the diode limit. Clone boards vary.
-5. **Controller resets.** The capacitor is intended to prevent resets at servo start-up. This has not been tested.
+5. **Controller resets.** The capacitor is intended to prevent resets at servo start-up. No measurement of this is recorded.
 6. **No power adapter is listed**, only a cable.

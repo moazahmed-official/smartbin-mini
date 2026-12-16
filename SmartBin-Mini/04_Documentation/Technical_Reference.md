@@ -67,7 +67,7 @@ The number of degrees to move is the elapsed time divided by the time per degree
 
 ## Calibration
 
-This is the procedure documented with the project. It has not been verified on hardware.
+This is the procedure documented with the project. No record of its execution is available.
 
 1. With the servo horn not yet fitted to the lid, set `CAL_MODE` to 1, upload, and open the Serial Monitor at 115200 baud with the "Newline" line ending.
 2. The servo moves to 90°, the closed position. Fit the horn and lid in the closed position.
@@ -83,7 +83,7 @@ Cautions:
 
 ## Known firmware issues
 
-Line numbers refer to the current sketch. None has been changed yet.
+Line numbers refer to the current sketch. The sketch is the approved baseline and is not changed; these notes are observations from reading it.
 
 | Lines | Issue |
 |---|---|
