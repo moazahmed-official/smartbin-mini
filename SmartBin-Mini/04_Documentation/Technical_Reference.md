@@ -1,96 +1,106 @@
 # Technical reference
 
-Working notes taken from `SmartBin_Nano.ino`, to support the later report, presentation and study guide. Timing figures are calculated from the code, not measured.
+Working notes taken from `smart_bin_fill.ino`. Timing figures are calculated from the code, not measured.
 
 ## System architecture
 
 ```
-HC-SR04 --ECHO (D6)--> Arduino Nano --PWM (D9)--> SG90 servo --> lid
-        <--TRIG (D5)--      |
-                       USB: 5 V power and serial
+External HC-SR04 --ECHO (D6), TRIG (D7)--+
+                                         +--> Arduino Nano --D9--> SG90 servo --> lid
+Internal HC-SR04 --ECHO (D3), TRIG (D4)--+          |      --D10-> 220 ohm --> red LED
+                                             USB: 5 V power and serial
 ```
-
-Input (sensor) → processing (filtering and state machine) → output (servo).
 
 ## Constants
 
 | Name | Value | Meaning |
 |---|---|---|
-| `CLOSED_ANGLE` | 90 | Set by calibration |
-| `OPEN_ANGLE` | 10 | 10 or 170, set by calibration |
-| `DETECT_CM` | 15.0 | Detection threshold |
+| `CLOSED_ANGLE` | 180 | Commanded servo angle, lid closed |
+| `OPEN_ANGLE` | 0 | Commanded servo angle, lid open |
+| `DETECT_CM` | 15.0 | Hand threshold |
 | `MIN_CM` | 2.0 | Readings at or below this are ignored |
-| `HOLD_MS` | 4000 | Time the lid stays open |
+| `HOLD_MS` | 4000 | Time the lid stays open after the last detection |
 | `STEP_MS` | 12 | Opening speed, ms per degree |
 | `STEP_MS_CL` | 18 | Closing speed, ms per degree |
-| `CONFIRM` | 2 | Consecutive detections required |
+| `CONFIRM` | 2 | Consecutive hand detections required |
+| `FULL_CM` | 6.0 | Full when strictly closer than this |
+| `FULL_HYST_CM` | 3.0 | Cleared when strictly farther than 9.0 cm |
+| `FILL_EVERY_MS` | 3000 | Scheduled interval between fill checks |
+| `FILL_SETTLE_MS` | 1500 | Wait after the lid closes |
+| `FILL_CONFIRM` | 3 | Consecutive checks needed to change state |
 | `CAL_MODE` | 0 | 1 enables calibration mode |
+| `FILL_DEBUG` | 1 | Prints every fill distance |
 
 ## Algorithms
 
 ### Distance measurement (`readOnceCm`)
 
-A 10 µs pulse on TRIG, then `pulseIn` measures the ECHO pulse with a 25 ms timeout. Distance in cm is the pulse time in µs divided by 58. No echo returns 999.
+A 10 µs pulse on TRIG, then `pulseIn` measures ECHO with a 25 ms timeout. Distance in cm is the time in µs divided by 58. No echo returns 999.
 
 ### Median filter (`readCm`)
 
-Takes 5 readings 8 ms apart, sorts them by insertion sort and returns the middle value. A single spike cannot change the result.
+Takes up to 5 readings, sorts them by insertion sort and returns the middle value. The gap between readings is 8 ms for the hand and 30 ms for the fill check.
 
-### Confirmation (`handPresent`)
+### Hand confirmation (`handPresent`)
 
-A hand is a distance above 2 cm and below 15 cm. A counter increases on each detection and resets on a miss. Two consecutive detections count as a hand.
+A hand is a distance above 2 cm and below 15 cm. A counter increases on each detection (capped at 10) and resets on a miss. Two count as a hand.
+
+### Fill detection (`checkFill`)
+
+Runs only when the state is `CLOSED`, no hand is confirmed, more than 1500 ms have passed since closing and at least 3000 ms since the last check. A reading counts against the present state if it is below 6 cm (not full) or above 9 cm (full). Three in a row flip the state and the LED; any other reading resets the count.
+
+Notes: the count is not reset when the lid opens; no echo (999) counts towards "not full"; the state is not stored across power loss.
 
 ### State machine (`loop`)
 
 | State | Event | Next state |
 |---|---|---|
-| `CLOSED` | Hand detected | `OPENING` |
+| `CLOSED` | Hand confirmed | `OPENING` |
+| `CLOSED` | Fill check due | `CLOSED` |
 | `OPENING` | Open angle reached | `OPEN` |
-| `OPEN` | Hand detected | stays `OPEN`, timer restarts |
-| `OPEN` | 4 s elapsed | `CLOSING` |
-| `CLOSING` | Hand detected | `OPENING` |
+| `OPEN` | Hand confirmed | stays `OPEN`, timer restarts |
+| `OPEN` | More than 4 s | `CLOSING` |
+| `CLOSING` | Hand confirmed | `OPENING` |
 | `CLOSING` | Closed angle reached | `CLOSED`, servo detached after 300 ms |
 
-The sensor is not polled during `OPENING`.
+The external sensor is not polled during `OPENING`.
 
 ### Servo control (`stepToward`, `attachServo`)
 
-The number of degrees to move is the elapsed time divided by the time per degree. A full 80° takes about 1.0 s to open and 1.4 s to close. The current angle is written before attaching the servo, to avoid a jump.
+Degrees to move = elapsed time / time per degree. The 180° sweep takes about 2.2 s to open and 3.2 s to close (nominal). Pulses: 180° = 2400 µs, 0° = 544 µs. The current angle is written before attaching.
 
 ### Timing
 
-`millis()` drives the hold timer and the sweep. The code also blocks: `delay(8)` after each reading, `delay(15)` in each loop, `delay(300)` before detaching, `delay(600)` at start-up, and `pulseIn`. The sensor is read by polling; the sketch defines no interrupts.
+| Quantity | Value | Kind |
+|---|---|---|
+| Fill interval / settling delay | 3000 ms / 1500 ms | scheduled constants |
+| One fill check at 10 cm / with no echo | about 153 ms / 275 ms | calculated |
+| One hand measurement | about 40 to 165 ms | calculated |
+| Full-state change | about 6 to 9 s | estimated from the schedule |
+
+The code blocks in `pulseIn` and `delay()`, so scheduled intervals are minimums. The hand sensor is not read during a fill check.
 
 ### Serial communication
 
-115200 baud. Normal mode prints `Smart bin ready.`, `open` and `close`. Calibration mode reads an angle.
+115200 baud. Normal mode prints `Smart bin ready.`, `open`, `close`, `fill dist = … cm`, `bin FULL` and `bin ok`.
 
-## Calibration
+## Calibration (not needed for normal operation)
 
-This is the procedure documented with the project. No record of its execution is available.
+1. Set `CAL_MODE` to 1, upload, and open the Serial Monitor at 115200 baud with "Newline".
+2. The servo moves to 90°. Type an angle from 0 to 180 and press Enter. The angle and both sensor distances are printed.
+3. The finished build uses `CLOSED_ANGLE` = 180 and `OPEN_ANGLE` = 0.
+4. Set `CAL_MODE` back to 0 and upload again.
 
-1. With the servo horn not yet fitted to the lid, set `CAL_MODE` to 1, upload, and open the Serial Monitor at 115200 baud with the "Newline" line ending.
-2. The servo moves to 90°, the closed position. Fit the horn and lid in the closed position.
-3. Type `10` and press Enter. The lid should open about 80°. If it pushes downward instead, use `170`.
-4. Put that value in `OPEN_ANGLE` and fine-tune `CLOSED_ANGLE` until the lid rests without buzzing.
-5. Set `CAL_MODE` to 0 and upload again.
+Cautions: a wrong angle can push the lid against a stop and stall the servo, so be ready to unplug USB. Non-numeric input is read as 0 and moves the servo.
 
-Cautions:
+## Observations on the firmware
 
-- A wrong direction pushes the lid against its stop and can stall the servo. Be ready to unplug USB.
-- Non-numeric input is read as 0 and moves the servo to 0°. Type numbers only.
-- If `CLOSED_ANGLE` changes, change `OPEN_ANGLE` by the same amount to keep 80° of travel.
+The only functional change to the supplied sketch is the pair of angle values. These notes are from reading it.
 
-## Known firmware issues
-
-Line numbers refer to the current sketch. The sketch is the approved baseline and is not changed; these notes are observations from reading it.
-
-| Lines | Issue |
+| Lines | Observation |
 |---|---|
-| 107, 121, 126 | The sensor is polled during `CLOSING`, so each loop takes at least 55 ms and the servo moves at least 3° per step, more when no echo returns. |
-| 98–102 | Calibration accepts any value from 0 to 180, and non-numeric input becomes 0. |
-| 11, 21 | Broken and duplicated comment text. |
-| 88 | The calibration message says "horn horizontal", which does not match the current horn position. |
-| 48–50, 58–60, 67 | Several statements per line reduce readability. |
-
-Possible concern: readings are only 8 ms apart, shorter than the 60 ms cycle usually advised for the HC-SR04, so late echoes could cause false readings.
+| 49–50 | The 180° commanded sweep is larger than the 80° lid travel in the enclosure design. |
+| 141 | The calibration message says "horn horizontal", left over from an earlier setup. |
+| 154–157 | Calibration accepts 0 to 180 without further checks; non-numeric input becomes 0. |
+| 163, 179–181 | The sensor is polled during `CLOSING`, so the servo moves at least 3° per step. |
+| 167–169 | A fill check blocks hand detection while it runs. |
